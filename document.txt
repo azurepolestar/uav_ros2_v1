@@ -1,0 +1,35 @@
+run:
+
+source install/setup.bash
+ros2 launch lv1 px4.launch
+ros2 launch realsense2_camera rs_uav_launch.py
+ros2 run vins vins_node ./src/VINS-Fusion-ROS2/config/ACM0/realsense_stereo_imu_config.yaml
+ros2 run lv2 lv2_node
+ros2 launch vins vins_rviz.launch.xml
+
+ros2 run lv1 lv1
+
+
+build:
+
+colcon build --symlink-install
+colcon build --parallel-workers 4
+
+make work space:
+
+ros2 pkg create --build-type ament_cmake my_cpp_package
+ros2 pkg create --build-type ament_python my_python_package
+
+convert bag from ros1 to ros2:
+
+export PATH="$HOME/.local/bin:$PATH"
+python3 -m rosbags.convert ./rosbags/E4.bag
+
+LOOP FUSION:
+ros2 run global_fusion global_fusion_node
+ros2 run loop_fusion loop_fusion_node ./src/VINS-Fusion-ROS2/config/ACM0/realsense_stereo_imu_config.yaml
+
+Changes:
+1. change the dictionary of the ./src/VINS-Fusion-ROS2/support_files/data/ (loop closure parameters and output file in yaml)
+2. pose_graph_node.cpp in loop_closure folder line 449 set correct vocabulary_file
+3. change line 493 - 498 remove "vins_estimator"
